@@ -5,9 +5,8 @@ baserCMS 5 の公式配布 zip から、**ブラウザだけで動く baserCMS**
 PHP は WebAssembly 版（[php-wasm](https://www.npmjs.com/package/@php-wasm/web)）を使い、訪問者のブラウザの中で動きます。できあがった `dist/` は静的ファイルだけなので、Cloudflare Pages・GitHub Pages・ふつうの Web サーバなど、PHP のないところにそのまま置けます。
 
 ```bash
-npx basercms-wasm build basercms-5.4.3.zip
-npx basercms-wasm serve dist
-# → http://localhost:8091/
+npx basercms-wasm build latest --serve
+# → 公式の最新版をダウンロードして作り、http://localhost:8091/ で配信
 ```
 
 > 試作段階です。データはブラウザのメモリの中だけにあり、ページを再読み込みすると初期状態に戻ります。
@@ -15,13 +14,24 @@ npx basercms-wasm serve dist
 ## 必要なもの
 - Node.js 20 以上
 - Composer（公式配布 zip には `vendor` が入っていないため、build の中で `composer install` を実行します）
-- baserCMS 5 の公式配布 zip（[baserCMS 公式サイト](https://basercms.net/) や [GitHub のリリース](https://github.com/baserproject/basercms/releases) から）
+- baserCMS 5 の公式配布 zip。`latest` や版を指定すれば、[GitHub のリリース](https://github.com/baserproject/basercms/releases) から自動で取ってきます
 
 ## 使い方
 ### build
 ```bash
-npx basercms-wasm build <basercms-5.x.x.zip> [オプション]
+npx basercms-wasm build <元の zip> [オプション]
 ```
+
+元の zip は、次のどれかで指定します。
+
+| 指定 | 例 | 内容 |
+| --- | --- | --- |
+| `latest` | `build latest` | 公式の最新版をダウンロードして使う |
+| 版 | `build 5.4.3` | 公式の指定した版をダウンロードして使う |
+| URL | `build https://example.com/basercms.zip` | URL からダウンロードして使う |
+| ファイル | `build ~/Downloads/basercms-5.4.3.zip` | 手元の zip を使う |
+
+ダウンロードした zip は `<work>/downloads/` に保存し、同じ版を指定したときは使い回します（URL を指定したときは毎回取ってきます）。確かめたのは 5.4.3 だけです。
 
 | オプション | 既定値 | 内容 |
 | --- | --- | --- |
@@ -36,7 +46,7 @@ npx basercms-wasm build <basercms-5.x.x.zip> [オプション]
 
 build の中でやっていること：
 
-1. zip を展開する
+1. 元の zip を用意して（必要ならダウンロードして）展開する
 2. `composer install --no-dev` で baserCMS 本体とコアプラグインを取得する
 3. php-wasm で動かすための補正を当てる（下記）
 4. php-wasm（Node 版）の上で、SQLite を使ってインストールする

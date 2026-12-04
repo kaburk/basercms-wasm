@@ -5,8 +5,14 @@ import { build } from '../lib/build.mjs';
 import { serve } from '../lib/serve.mjs';
 
 const HELP = `使い方:
-  basercms-wasm build <basercms-5.x.x.zip> [オプション]   ブラウザだけで動く baserCMS を dist/ に書き出す
-  basercms-wasm serve [dist]   [--port 8091]             書き出したものを手元で配信する
+  basercms-wasm build <元の zip> [オプション]   ブラウザだけで動く baserCMS を dist/ に書き出す
+  basercms-wasm serve [dist] [--port 8091]     書き出したものを手元で配信する
+
+元の zip の指定:
+  latest                  公式の最新版をダウンロードして使う
+  5.4.3                   公式の指定した版をダウンロードして使う
+  https://…/xxx.zip       URL からダウンロードして使う
+  basercms-5.4.3.zip      手元の zip を使う
 
 build のオプション:
   --out <dir>             書き出し先（既定: dist）
@@ -18,7 +24,9 @@ build のオプション:
   --serve                 書き出したあとそのまま配信する
   --verbose               composer とインストーラの出力を表示する
 
-必要なもの: Node.js 20 以上、Composer（公式 zip には vendor が入っていないため）`;
+必要なもの: Node.js 20 以上、Composer（公式 zip には vendor が入っていないため）
+
+例: basercms-wasm build latest --serve`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
