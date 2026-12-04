@@ -18,6 +18,7 @@ worker.onmessage = (e) => {
   const d = e.data;
   if (d.type === 'log') return log(d.message);
   if (d.type === 'ready') return readyResolve(d.config);
+  if (d.type === 'reset-done') return location.reload();
   if (d.type === 'response') { pending.get(d.id)?.(d.response); pending.delete(d.id); }
 };
 const phpRequest = (req) => new Promise((resolve) => { const id = ++seq; pending.set(id, resolve); worker.postMessage({ type: 'request', id, req }); });
@@ -41,6 +42,10 @@ statusEl.textContent = `起動完了（${((performance.now() - t0) / 1000).toFix
 
 const open = (u) => { logEl.style.display = 'none'; iframe.style.display = 'block'; iframe.src = u; };
 document.getElementById('go').onclick = () => open(document.getElementById('url').value);
+document.getElementById('reset').onclick = (e) => {
+  e.preventDefault();
+  if (confirm('このブラウザに保存した編集内容を消して、初期状態に戻しますか？')) worker.postMessage({ type: 'reset' });
+};
 document.getElementById('admin').onclick = (e) => { e.preventDefault(); open('/baser/admin'); };
 iframe.addEventListener('load', () => { try { document.getElementById('url').value = iframe.contentWindow.location.pathname + iframe.contentWindow.location.search; } catch {} });
 open(new URLSearchParams(location.search).get('open') || '/');
