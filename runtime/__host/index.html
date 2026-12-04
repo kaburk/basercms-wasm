@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>baserCMS on php-wasm（ブラウザだけ）</title>
+<style>
+  body { margin: 0; font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 6px 12px; background: #222; color: #eee; font-size: 13px; display: flex; gap: 12px; align-items: center; }
+  header input { flex: 1; font: inherit; padding: 2px 6px; }
+  #log { white-space: pre-wrap; font: 12px monospace; padding: 12px; overflow: auto; }
+  iframe { flex: 1; border: 0; width: 100%; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <strong>baserCMS on php-wasm</strong>
+  <input id="url" value="/" aria-label="URL">
+  <button id="go">開く</button>
+  <a href="#" id="admin" style="color:#9cf">管理画面</a>
+  <span id="status">準備中…</span>
+</header>
+<div id="log"></div>
+<iframe id="site" title="baserCMS"></iframe>
+<script type="module" src="/src/host.js"></script>
+</body>
+</html>

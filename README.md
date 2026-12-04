@@ -1,0 +1,98 @@
+# basercms-wasm
+
+baserCMS 5 の公式配布 zip から、**ブラウザだけで動く baserCMS** を作るツールです。
+
+PHP は WebAssembly 版（[php-wasm](https://www.npmjs.com/package/@php-wasm/web)）を使い、訪問者のブラウザの中で動きます。できあがった `dist/` は静的ファイルだけなので、Cloudflare Pages・GitHub Pages・ふつうの Web サーバなど、PHP のないところにそのまま置けます。
+
+```bash
+npx basercms-wasm build basercms-5.4.3.zip
+npx basercms-wasm serve dist
+# → http://localhost:8091/
+```
+
+> 試作段階です。データはブラウザのメモリの中だけにあり、ページを再読み込みすると初期状態に戻ります。
+
+## 必要なもの
+- Node.js 20 以上
+- Composer（公式配布 zip には `vendor` が入っていないため、build の中で `composer install` を実行します）
+- baserCMS 5 の公式配布 zip（[baserCMS 公式サイト](https://basercms.net/) や [GitHub のリリース](https://github.com/baserproject/basercms/releases) から）
+
+## 使い方
+### build
+```bash
+npx basercms-wasm build <basercms-5.x.x.zip> [オプション]
+```
+
+| オプション | 既定値 | 内容 |
+| --- | --- | --- |
+| `--out <dir>` | `dist` | 書き出し先 |
+| `--work <dir>` | `.basercms-wasm` | 作業用フォルダ |
+| `--admin-email <email>` | `admin@example.com` | 管理者のメールアドレス |
+| `--admin-password <pw>` | 自動で作る | 管理者のパスワード。作ったものは `<work>/credentials.txt` に保存します |
+| `--site-name <name>` | `baserCMS on WebAssembly` | サイト名 |
+| `--composer <path>` | `composer` | composer コマンドの場所 |
+| `--serve` | | 書き出したあと、そのまま配信する |
+| `--verbose` | | composer とインストーラの出力を表示する |
+
+build の中でやっていること：
+
+1. zip を展開する
+2. `composer install --no-dev` で baserCMS 本体とコアプラグインを取得する
+3. php-wasm で動かすための補正を当てる（下記）
+4. php-wasm（Node 版）の上で、SQLite を使ってインストールする
+5. 一式を `basercms.zip` にまとめ、ブラウザ側の実行環境と一緒に `dist/` に書き出す
+
+5.4.3 の公式 zip で、composer のキャッシュがある状態なら約15秒です。
+
+### serve
+```bash
+npx basercms-wasm serve [dist] [--port 8091]
+```
+`dist/` を手元で配信します（静的ファイルを返すだけです）。管理画面は `/baser/admin` です。
+
+### 公開するとき
+`dist/` の中身を、静的ファイルを置ける場所にそのまま置きます。条件は次の2つです。
+
+- サイトのルート（`https://example.com/`）に置く（サブディレクトリには未対応）
+- HTTPS で配信する（Service Worker を使うため。localhost は HTTP でも動きます）
+
+管理者のパスワードは `dist/` には入りません。ただし、DB（SQLite）は `basercms.zip` に入っていて誰でもダウンロードできます。公開するのはデモや試用など、見られて困らない内容だけにしてください。
+
+## しくみ
+```
+ブラウザ
+├─ /__host/（ホストのページ）
+│   └─ Worker：php-wasm（PHP 8.4＋intl）が basercms.zip をメモリに展開して baserCMS を動かす
+├─ Service Worker：/__host/ 以外へのリクエストを全部受け取り、ホストのページ経由で PHP に渡す
+└─ iframe：baserCMS の画面（サイトのルートで動いているように見える）
+```
+
+## php-wasm で動かすための補正
+baserCMS 本体（vendor）には手を入れず、次の補正だけを当てています。どれも `php_uname('s') === 'Emscripten'`（php-wasm の上）のときだけ効きます。
+
+| 問題 | 補正 |
+| --- | --- |
+| php-wasm の intl では `MessageFormatter` を呼ぶと落ちる。CakePHP の翻訳（`__()`）は毎回これを使う | `{0}`・`{name}`・plural・select を置き換えるだけの簡易フォーマッタ（`src/I18n/WasmMessageFormatter.php`）に差し替える（`config/bootstrap.php`） |
+| php-wasm は内部リダイレクト時に `PHP_SELF` を元の URL のまま渡すため、CakePHP がベース URL を誤って推測する（`/baser/admin` が `/admin` になる） | `$_SERVER['PHP_SELF'] = $_SERVER['SCRIPT_NAME']`（`webroot/index.php`） |
+| 別プロセスの起動（`exec` など）ができない | build 中は `php …`・`bin/cake …` を新しい php-wasm で実行する。JWT 鍵（`openssl` コマンドで作る）は Node で作る |
+| ブラウザ版では外部への通信（`file_get_contents('https://…')`）が返ってこないまま止まり、PHP が1本なので後続のリクエストも止まる | `allow_url_fopen=0` ですぐ失敗させる（ダッシュボードの baserCMS ニュースなどは空になる） |
+| `SITE_URL` が絶対 URL のリンク・フォームの送信先になる | 起動時に、開いているオリジンへ書き換える |
+| Service Worker が返すレスポンスでは、Set-Cookie がブラウザに届かない | セッションの Cookie は php-wasm 側で持ち、ブラウザの Cookie は使わない |
+
+## 制約
+- データはメモリの中だけです。再読み込みすると、build したときの状態に戻ります
+- ホストのページを開いている間しか動きません。PHP は1本なので、重い処理があると他のリクエストは待ちます
+- 初回の読み込みは約80MB（PHP 本体20MB、ICU データ31MB、baserCMS 一式23MB）です。2回目以降はブラウザのキャッシュが効きます
+- メール送信、外部との通信、プラグインやテーマの追加（composer）はできません
+- Chrome・Edge は JSPI、Firefox・Safari は Asyncify 版の PHP で動きます。Firefox と Safari では、まだ十分に確かめていません。プライベートウィンドウでは Service Worker が使えないため動きません
+
+## 開発
+```bash
+npm install
+npm run build:runtime   # ブラウザ側の実行環境（runtime/ → runtime-dist/）を組み立てる
+node bin/cli.mjs build path/to/basercms-5.x.x.zip
+```
+`runtime-dist/` は大きいので git には入れていません。`npm pack` / `npm publish` の前に自動で組み立てます。build を実行したときに無ければ、その場で組み立てます。
+
+## ライセンス
+GPL-2.0-or-later（同梱する php-wasm のライセンスに合わせています）。baserCMS は MIT ライセンスです。
