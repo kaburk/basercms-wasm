@@ -19,6 +19,8 @@ async function toPhp(request, url) {
   const headers = {};
   // Cookie は php-wasm 側（PHPRequestHandler の cookieStore）で持つ。SW のレスポンスでは Set-Cookie がブラウザに届かないため
   request.headers.forEach((v, k) => { if (k !== 'cookie') headers[k] = v; });
+  // Referer は request.headers に入らないので足す。baserCMS の API は、Origin か Referer で同じサイトからの呼び出しかを確かめる
+  if (request.referrer && request.referrer !== 'about:client' && !headers.referer) headers.referer = request.referrer;
   const body = ['GET', 'HEAD'].includes(request.method) ? undefined : await request.arrayBuffer();
   const req = { method: request.method, url: url.pathname + url.search, headers, body };
   const res = await new Promise((resolve) => {

@@ -95,6 +95,7 @@ baserCMS 本体（vendor）には手を入れず、次の補正だけを当て�
 | ブラウザ版では外部への通信（`file_get_contents('https://…')`）が返ってこないまま止まり、PHP が1本なので後続のリクエストも止まる | `allow_url_fopen=0` ですぐ失敗させる（ダッシュボードの baserCMS ニュースなどは空になる） |
 | `SITE_URL` が絶対 URL のリンク・フォームの送信先になる | 起動時に、開いているオリジンへ書き換える |
 | Service Worker が返すレスポンスでは、Set-Cookie がブラウザに届かない | セッションの Cookie は php-wasm 側で持ち、ブラウザの Cookie は使わない |
+| Service Worker が受け取るリクエストには Referer ヘッダが入らず、baserCMS の API（アップローダーなど）が「同じサイトからの呼び出しではない」として 403 を返す | `request.referrer` を Referer ヘッダとして PHP に渡す（`sw.js`） |
 
 ## 編集内容の保存
 - GET 以外のリクエスト（保存・削除など）のあと、`db/sqlite/` と `webroot/files/` の変わったファイルを OPFS に写します
