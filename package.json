@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "build:runtime": "vite build --config runtime/vite.config.mjs",
-    "prepack": "npm run build:runtime"
+    "prepare": "npm run build:runtime"
   },
   "engines": {
     "node": ">=20"

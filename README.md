@@ -9,6 +9,12 @@ npx basercms-wasm build latest --serve
 # → 公式の最新版をダウンロードして作り、http://localhost:8091/ で配信
 ```
 
+> まだ npm には公開していません。今は次のどちらかで使えます。
+> ```bash
+> npx github:kaburk/basercms-wasm build latest --serve   # GitHub から
+> npx /path/to/basercms-wasm build latest --serve        # 手元に clone したフォルダから
+> ```
+
 > 試作段階です。データはブラウザのメモリの中だけにあり、ページを再読み込みすると初期状態に戻ります。
 
 ## 必要なもの
@@ -56,9 +62,9 @@ build の中でやっていること：
 
 ### serve
 ```bash
-npx basercms-wasm serve [dist] [--port 8091]
+npx basercms-wasm serve [dist] [--port <番号>]
 ```
-`dist/` を手元で配信します（静的ファイルを返すだけです）。管理画面は `/baser/admin` です。
+`dist/` を手元で配信します（静的ファイルを返すだけです）。`--port` を付けなければ 8091 番から空いている番号を探します。管理画面は `/baser/admin` です。
 
 ### 公開するとき
 `dist/` の中身を、静的ファイルを置ける場所にそのまま置きます。条件は次の2つです。
@@ -102,7 +108,7 @@ npm install
 npm run build:runtime   # ブラウザ側の実行環境（runtime/ → runtime-dist/）を組み立てる
 node bin/cli.mjs build path/to/basercms-5.x.x.zip
 ```
-`runtime-dist/` は大きいので git には入れていません。`npm pack` / `npm publish` の前に自動で組み立てます。build を実行したときに無ければ、その場で組み立てます。
+`runtime-dist/` は大きいので git には入れていません。`npm install` のとき（GitHub から npx で使うときも）に `prepare` で自動で組み立てます。build を実行したときに無ければ、その場で組み立てます。
 
 ## ライセンス
 GPL-2.0-or-later（同梱する php-wasm のライセンスに合わせています）。baserCMS は MIT ライセンスです。

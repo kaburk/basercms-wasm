@@ -6,7 +6,7 @@ import { serve } from '../lib/serve.mjs';
 
 const HELP = `使い方:
   basercms-wasm build <元の zip> [オプション]   ブラウザだけで動く baserCMS を dist/ に書き出す
-  basercms-wasm serve [dist] [--port 8091]     書き出したものを手元で配信する
+  basercms-wasm serve [dist] [--port <番号>]   書き出したものを手元で配信する（既定は 8091。使われていたら次の番号）
 
 元の zip の指定:
   latest                  公式の最新版をダウンロードして使う
@@ -38,7 +38,7 @@ const { values, positionals } = parseArgs({
     'site-name': { type: 'string', default: 'baserCMS on WebAssembly' },
     composer: { type: 'string' },
     serve: { type: 'boolean', default: false },
-    port: { type: 'string', default: '8091' },
+    port: { type: 'string' },
     host: { type: 'string', default: '127.0.0.1' },
     verbose: { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
@@ -46,6 +46,8 @@ const { values, positionals } = parseArgs({
 });
 
 const log = (m) => console.log(m);
+// --port を指定しなかったときは 8091 から空いている番号を探す。指定したときはその番号だけを使う
+const serveOpts = () => ({ port: Number(values.port ?? 8091), portFixed: values.port !== undefined, host: values.host, log });
 const [command, arg] = positionals;
 
 try {
@@ -59,10 +61,10 @@ try {
     log(`できました: ${r.outDir}（baserCMS ${r.version ?? ''}）`);
     log(`管理者のアカウント: ${r.credPath}`);
     log(`手元で試す: npx basercms-wasm serve ${values.out}`);
-    if (values.serve) serve(r.outDir, { port: Number(values.port), host: values.host, log });
+    if (values.serve) serve(r.outDir, serveOpts());
     else process.exit(0); // php-wasm のインスタンスが残ってプロセスが終わらないため
   } else if (command === 'serve') {
-    serve(arg || values.out, { port: Number(values.port), host: values.host, log });
+    serve(arg || values.out, serveOpts());
   } else {
     console.error(`知らないコマンドです: ${command}\n\n${HELP}`);
     process.exit(1);
