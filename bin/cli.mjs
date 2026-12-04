@@ -51,7 +51,7 @@ const serveOpts = () => ({ port: Number(values.port ?? 8091), portFixed: values.
 const [command, arg] = positionals;
 
 try {
-  if (values.help || !command) { console.log(HELP); process.exit(command ? 0 : 1); }
+  if (values.help || !command) { console.log(HELP); process.exit(values.help ? 0 : 1); }
   if (command === 'build') {
     const r = await build(arg, {
       out: values.out, work: values.work, adminEmail: values['admin-email'], adminPassword: values['admin-password'],
@@ -60,7 +60,7 @@ try {
     log('');
     log(`できました: ${r.outDir}（baserCMS ${r.version ?? ''}）`);
     log(`管理者のアカウント: ${r.credPath}`);
-    log(`手元で試す: npx basercms-wasm serve ${values.out}`);
+    if (!values.serve) log(`手元で試すときは、同じコマンドの build を serve ${values.out} に変えて実行してください（例: basercms-wasm serve ${values.out}）`);
     if (values.serve) serve(r.outDir, serveOpts());
     else process.exit(0); // php-wasm のインスタンスが残ってプロセスが終わらないため
   } else if (command === 'serve') {

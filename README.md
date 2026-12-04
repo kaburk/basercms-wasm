@@ -11,9 +11,10 @@ npx basercms-wasm build latest --serve
 
 > まだ npm には公開していません。今は次のどちらかで使えます。
 > ```bash
-> npx github:kaburk/basercms-wasm build latest --serve   # GitHub から
-> npx /path/to/basercms-wasm build latest --serve        # 手元に clone したフォルダから
+> npx --allow-git=all github:kaburk/basercms-wasm build latest --serve   # GitHub から
+> npx /path/to/basercms-wasm build latest --serve                        # 手元に clone したフォルダから
 > ```
+> npm 12 からは git からの取得が既定で禁止されているため、GitHub から使うときは `--allow-git=all` が必要です。
 
 > 試作段階です。データはブラウザのメモリの中だけにあり、ページを再読み込みすると初期状態に戻ります。
 
