@@ -119,7 +119,7 @@ php-wasm の intl が使う ICU データ（`icu.dat`）は、全言語ぶんで
 - ホストのページを開いている間しか動きません。PHP は1本なので、重い処理があると他のリクエストは待ちます
 - 初回の読み込みは約60MB（PHP 本体20MB、intl 6〜8MB、ICU データ9MB、baserCMS 一式23MB。gzip で配信すれば約37MB）です。2回目以降はブラウザのキャッシュが効きます
 - メール送信、外部との通信、プラグインやテーマの追加（composer）はできません
-- Chrome・Edge は JSPI、Firefox・Safari は Asyncify 版の PHP で動きます。Firefox と Safari では、まだ十分に確かめていません。プライベートウィンドウでは Service Worker が使えないため動きません
+- Chrome・Edge は JSPI、Firefox・Safari は Asyncify 版の PHP で動きます。Chrome 156・Firefox 161・WebKit（Safari 27.2 相当。Playwright のもの）で、起動・ログイン・固定ページの保存・再読み込み後の復元・初期化まで確かめています。プライベートウィンドウでは Service Worker が使えないため動きません
 
 ## 開発
 ```bash

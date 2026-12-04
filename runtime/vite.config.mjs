@@ -38,7 +38,13 @@ export default defineConfig({
     alias: Object.fromEntries(otherVersions.map((v) => [`@php-wasm/web-${v}`, here('src/unsupported-php.js')])),
   },
   optimizeDeps: { exclude: ['@php-wasm/web', '@php-wasm/universal', '@php-wasm/util'], include: ['ini'] },
-  worker: { format: 'es', plugins: () => [slimIcuPlugin()] }, // PHP は Worker の中で読み込むので、Worker の組み立てにも入れる
+  worker: {
+    format: 'es',
+    plugins: () => [slimIcuPlugin()], // PHP は Worker の中で読み込むので、Worker の組み立てにも入れる
+    // Worker は1つのファイルにまとめる。分けると、部品のファイルが Worker の入口を読み込み直し、
+    // WebKit（Safari）ではそれが2つ目の Worker として動いて、リクエストの受け口を上書きしてしまう
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
   assetsInclude: ['**/*.dat', '**/*.so'],
   server: { host: '127.0.0.1', port: 8091, strictPort: true },
   build: {

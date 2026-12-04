@@ -5,7 +5,7 @@ import { createSpawnHandler } from '@php-wasm/util';
 
 const log = (message) => postMessage({ type: 'log', message });
 self.addEventListener('unhandledrejection', (e) => log(`unhandledrejection: ${e.reason?.stack || e.reason}`));
-let handler, php, config;
+let handler, php, config, booting;
 
 // 再読み込みしても残すもの（ブラウザの保存領域 OPFS に写す）。テーマのファイルや tmp は残さない
 const PERSIST = ['db/sqlite', 'webroot/files'];
@@ -138,8 +138,9 @@ async function persist() {
 onmessage = async (e) => {
   const d = e.data;
   if (d.type === 'boot') {
-    try { const config = await boot(); postMessage({ type: 'ready', config: { version: config.version } }); }
-    catch (err) { log(`起動に失敗: ${err?.stack || err}`); }
+    booting = boot();
+    try { const config = await booting; postMessage({ type: 'ready', config: { version: config.version } }); }
+    catch (err) { log(`起動に失敗: ${err?.message ?? err}\n${err?.stack ?? ''}`); }
     return;
   }
   if (d.type === 'reset') {
@@ -152,6 +153,7 @@ onmessage = async (e) => {
     serial(async () => {
       try {
         const { method, url, headers, body } = d.req;
+        if (!handler) { log(`起動前にリクエストが届きました: ${d.req.url}`); await booting; }
         const r = await handler.request({ method, url, headers, body: body ? new Uint8Array(body) : undefined });
         const out = r.bytes.slice().buffer;
         postMessage({ type: 'response', id: d.id, response: { status: r.httpStatusCode, headers: r.headers, body: out } }, [out]);
@@ -160,7 +162,7 @@ onmessage = async (e) => {
           catch (err) { log(`保存に失敗: ${err?.message || err}`); }
         }
       } catch (err) {
-        const msg = new TextEncoder().encode(String(err?.stack || err)).buffer;
+        const msg = new TextEncoder().encode(`${err?.name ?? 'Error'}: ${err?.message ?? err}\n${err?.stack ?? ''}`).buffer; // WebKit の stack にはメッセージが入らない
         postMessage({ type: 'response', id: d.id, response: { status: 500, headers: { 'content-type': ['text/plain; charset=utf-8'] }, body: msg } }, [msg]);
       }
     });
